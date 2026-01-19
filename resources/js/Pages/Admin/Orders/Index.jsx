@@ -1,114 +1,144 @@
-import { usePage, Link } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import axios from '@/bootstrap';
 import AppLayout from '@/Layouts/AppLayout';
 
 export default function AdminOrdersIndex() {
-    const { orders, filters } = usePage().props;
+    const [orders, setOrders] = useState([]);
+    const [filters, setFilters] = useState({});
+    const [searchParams] = useSearchParams();
 
-    const isActive = status =>
-        filters?.status === status ||
-        (!filters?.status && status === 'all');
+    const status = searchParams.get('status');
+
+    useEffect(() => {
+        axios
+            .get('/admin/orders', {
+                params: status ? { status } : {},
+            })
+            .then(res => {
+                setOrders(res.data.data.orders ?? res.data.data);
+                setFilters(res.data.data.filters ?? { status });
+            });
+    }, [status]);
+
+    const isActive = statusValue =>
+        filters?.status === statusValue ||
+        (!filters?.status && statusValue === 'all');
+
+    // ✅ STYLISH STATUS COLORS (TABLE ADAPTED)
+    const statusColor = status => {
+        switch (status) {
+            case 'processing':
+                return 'border-l-4 border-l-yellow-500 bg-yellow-50 text-yellow-900';
+            case 'shipped':
+                return 'border-l-4 border-l-blue-600 bg-blue-50 text-blue-900';
+            case 'delivered':
+                return 'border-l-4 border-l-green-600 bg-green-50 text-green-900';
+            default:
+                return 'border-l-4 border-l-gray-400 bg-gray-50 text-gray-700';
+        }
+    };
 
     return (
         <AppLayout>
-            <div className="max-w-6xl mx-auto px-6 py-6">
+            <div className="min-h-screen bg-white px-6 py-10">
+                <div className="max-w-7xl mx-auto">
 
-                {/* Header */}
-                <div className="flex flex-wrap items-center justify-between mb-6 gap-4">
-                    <h1 className="text-3xl font-extrabold text-gray-800">
-                        Orders Management
-                    </h1>
-
-                    {/* Back Button */}
-                    <Link
-                        href={route('admin.dashboard')}
-                        className="bg-black text-white px-5 py-2 rounded-lg font-semibold hover:bg-gray-800 transition"
-                    >
-                        ← Back to Dashboard
-                    </Link>
-                </div>
-
-                {/* Filters */}
-                <div className="flex flex-wrap gap-3 mb-8">
-                    <Link
-                        href={route('admin.orders.index')}
-                        className={`px-4 py-2 rounded-full text-sm font-semibold border transition
-                            ${isActive('all')
-                                ? 'bg-black text-white'
-                                : 'bg-white text-gray-700 hover:bg-gray-100'
-                            }`}
-                    >
-                        All
-                    </Link>
-
-                    <Link
-                        href={route('admin.orders.index', { status: 'processing' })}
-                        className={`px-4 py-2 rounded-full text-sm font-semibold border transition
-                            ${isActive('processing')
-                                ? 'bg-yellow-500 text-white'
-                                : 'bg-white text-yellow-700 hover:bg-yellow-50'
-                            }`}
-                    >
-                        Processing
-                    </Link>
-
-                    <Link
-                        href={route('admin.orders.index', { status: 'shipped' })}
-                        className={`px-4 py-2 rounded-full text-sm font-semibold border transition
-                            ${isActive('shipped')
-                                ? 'bg-blue-600 text-white'
-                                : 'bg-white text-blue-600 hover:bg-blue-50'
-                            }`}
-                    >
-                        Shipped
-                    </Link>
-
-                    <Link
-                        href={route('admin.orders.index', { status: 'delivered' })}
-                        className={`px-4 py-2 rounded-full text-sm font-semibold border transition
-                            ${isActive('delivered')
-                                ? 'bg-green-600 text-white'
-                                : 'bg-white text-green-600 hover:bg-green-50'
-                            }`}
-                    >
-                        Delivered
-                    </Link>
-                </div>
-
-                {/* Orders List */}
-                {orders.length === 0 && (
-                    <div className="bg-white border rounded-xl p-10 text-center text-gray-500">
-                        No orders found.
-                    </div>
-                )}
-
-                <div className="space-y-4">
-                    {orders.map(order => (
-                        <div
-                            key={order.id}
-                            className="bg-white border rounded-xl p-5 shadow-sm hover:shadow-md transition flex flex-col sm:flex-row sm:justify-between sm:items-center"
-                        >
-                            {/* Order Info */}
-                            <div className="mb-3 sm:mb-0">
-                                <p className="text-lg font-bold text-gray-800">
-                                    Order #{order.id}
-                                </p>
-                                <p className="text-sm text-gray-600">
-                                    Status: <span className="font-semibold capitalize">{order.status}</span>
-                                </p>
-                                <p className="text-sm text-gray-600">
-                                    Total: <span className="font-semibold">₹{order.total_price}</span>
-                                </p>
-                            </div>
-
-                            {/* Action */}
-                            <Link
-                                href={route('admin.orders.show', order.id)}
-                                className="inline-flex items-center justify-center px-5 py-2 rounded-lg bg-blue-600 text-white font-semibold hover:bg-blue-700 transition"
-                            >
-                                View Order →
-                            </Link>
+                    {/* ✅ HEADER SECTION */}
+                    <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 border-b-2 border-black pb-6">
+                        <div>
+                            <h1 className="text-5xl font-black text-gray-900 uppercase tracking-tighter">
+                                Orders <span className="text-blue-600">Management</span>
+                            </h1>
+                            <p className="text-gray-500 mt-2 font-medium tracking-wide uppercase text-xs">
+                                Command Center / Customer Transactions
+                            </p>
                         </div>
-                    ))}
+
+                        <Link
+                            to="/admin/dashboard"
+                            className="inline-flex items-center gap-2 bg-black text-white px-8 py-3 rounded-none font-black uppercase tracking-widest hover:bg-blue-600 transition-all shadow-[4px_4px_0px_0px_rgba(0,0,0,0.2)] active:translate-y-1 active:shadow-none"
+                        >
+                            ← Dashboard
+                        </Link>
+                    </div>
+
+                    {/* ✅ FILTERS */}
+                    <div className="flex flex-wrap gap-4 mb-8">
+                        {[
+                            { label: 'All Orders', val: 'all', path: '/admin/orders' },
+                            { label: 'Processing', val: 'processing', path: '/admin/orders?status=processing' },
+                            { label: 'Shipped', val: 'shipped', path: '/admin/orders?status=shipped' },
+                            { label: 'Delivered', val: 'delivered', path: '/admin/orders?status=delivered' }
+                        ].map((btn) => (
+                            <Link
+                                key={btn.val}
+                                to={btn.path}
+                                className={`px-6 py-2 rounded-none text-xs font-black uppercase tracking-widest border-2 transition-all
+                                    ${isActive(btn.val)
+                                        ? 'bg-black text-white border-black shadow-[4px_4px_0px_0px_rgba(37,99,235,1)]'
+                                        : 'bg-white text-gray-900 border-gray-200 hover:border-black'
+                                    }`}
+                            >
+                                {btn.label}
+                            </Link>
+                        ))}
+                    </div>
+
+                    {/* ✅ TABLE DESIGNED FORMAT */}
+                    <div className="bg-white border-2 border-black rounded-none overflow-hidden shadow-[8px_8px_0px_0px_rgba(0,0,0,0.05)]">
+                        <table className="w-full text-sm border-collapse">
+                            <thead>
+                                <tr className="bg-black text-white">
+                                    <th className="p-4 text-left uppercase tracking-widest text-[10px] font-black">Order ID</th>
+                                    <th className="p-4 text-left uppercase tracking-widest text-[10px] font-black">Grand Total</th>
+                                    <th className="p-4 text-left uppercase tracking-widest text-[10px] font-black">Status Manifest</th>
+                                    <th className="p-4 text-right uppercase tracking-widest text-[10px] font-black">Operations</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-gray-200">
+                                {orders.length === 0 ? (
+                                    <tr>
+                                        <td colSpan="4" className="p-20 text-center">
+                                            <p className="text-sm font-black uppercase tracking-[0.3em] text-gray-400">
+                                                No active records found
+                                            </p>
+                                        </td>
+                                    </tr>
+                                ) : (
+                                    orders.map(order => (
+                                        <tr key={order.id} className="hover:bg-gray-50 transition-colors group">
+                                            <td className="p-4">
+                                                <div className="flex flex-col">
+                                                    <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">ID Tag</span>
+                                                    <span className="text-lg font-black text-gray-900 tracking-tighter">#{order.id}</span>
+                                                </div>
+                                            </td>
+                                            <td className="p-4">
+                                                <div className="flex flex-col">
+                                                    <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Valuation</span>
+                                                    <span className="text-lg font-black text-blue-600 tracking-tighter">₹{order.total_price}</span>
+                                                </div>
+                                            </td>
+                                            <td className="p-4">
+                                                <div className={`inline-block px-3 py-1.5 text-[10px] font-black uppercase tracking-widest shadow-sm ${statusColor(order.status)}`}>
+                                                    {order.status}
+                                                </div>
+                                            </td>
+                                            <td className="p-4 text-right">
+                                                <Link
+                                                    to={`/admin/orders/${order.id}`}
+                                                    className="inline-flex items-center gap-3 px-6 py-2.5 bg-black text-white font-black uppercase text-[10px] tracking-widest transition-all hover:bg-blue-600 hover:shadow-lg active:translate-y-0.5"
+                                                >
+                                                    View Details <span>→</span>
+                                                </Link>
+                                            </td>
+                                        </tr>
+                                    ))
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </AppLayout>

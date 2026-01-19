@@ -1,21 +1,31 @@
 import { createContext, useContext, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 const CartContext = createContext(null);
 
 export function CartProvider({ children }) {
     const [cart, setCart] = useState([]);
 
-    // ✅ ADD TO CART
+    // 🔔 GLOBAL MESSAGE STATE
+    const [message, setMessage] = useState(null);
+
+    const showMessage = (text, type = 'success') => {
+        setMessage({ text, type });
+        setTimeout(() => setMessage(null), 2000);
+    };
+
+    // ✅ ADD TO CART (GLOBAL MESSAGE ONLY)
     const addToCart = (product) => {
         setCart(prev => {
             const found = prev.find(item => item.id === product.id);
 
             if (found) {
                 if (found.qty >= product.stock) {
-                    alert('No more stock available');
+                    showMessage('No more stock available', 'error');
                     return prev;
                 }
 
+                showMessage('Product added to cart');
                 return prev.map(item =>
                     item.id === product.id
                         ? { ...item, qty: item.qty + 1 }
@@ -24,15 +34,15 @@ export function CartProvider({ children }) {
             }
 
             if (product.stock <= 0) {
-                alert('Out of stock');
+                showMessage('Out of stock', 'error');
                 return prev;
             }
 
+            showMessage('Product added to cart');
             return [...prev, { ...product, qty: 1 }];
         });
     };
 
-    // ✅ INCREASE QTY (+)
     const increaseQty = (product) => {
         setCart(prev =>
             prev.map(item =>
@@ -43,7 +53,6 @@ export function CartProvider({ children }) {
         );
     };
 
-    // ✅ DECREASE QTY (−)
     const decreaseQty = (id) => {
         setCart(prev =>
             prev
@@ -56,13 +65,13 @@ export function CartProvider({ children }) {
         );
     };
 
-    // ✅ REMOVE FULL PRODUCT
     const removeFromCart = (id) => {
         setCart(prev => prev.filter(item => item.id !== id));
     };
 
-    // ✅ CLEAR CART
-    const clearCart = () => setCart([]);
+    const clearCart = () => {
+        setCart([]);
+    };
 
     return (
         <CartContext.Provider
@@ -76,6 +85,29 @@ export function CartProvider({ children }) {
             }}
         >
             {children}
+
+            {/* ✅ ONLY GLOBAL TOP-RIGHT MESSAGE */}
+            {message &&
+                createPortal(
+                    <div
+                        className={`
+                            fixed top-6 right-6 z-[9999]
+                            min-w-[280px] max-w-sm
+                            px-6 py-4
+                            rounded-xl
+                            shadow-2xl
+                            text-center
+                            text-white
+                            font-semibold
+                            ${message.type === 'error'
+                                ? 'bg-red-600'
+                                : 'bg-green-600'}
+                        `}
+                    >
+                        {message.text}
+                    </div>,
+                    document.body
+                )}
         </CartContext.Provider>
     );
 }

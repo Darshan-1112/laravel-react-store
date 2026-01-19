@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Models\User;
 
 class Order extends Model
 {
@@ -30,4 +31,14 @@ class Order extends Model
     {
         return $this->hasMany(\App\Models\OrderItem::class);
     }
+
+    /**
+     * Function user.
+     */
+    public function user()
+{
+    return $this->belongsTo(User::class);
+}
+
+    
 }

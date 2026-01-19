@@ -1,47 +1,76 @@
+import { useRef, useState } from 'react';
+import axios from '@/bootstrap';
 import InputError from '@/Components/InputError';
 import InputLabel from '@/Components/InputLabel';
 import PrimaryButton from '@/Components/PrimaryButton';
 import TextInput from '@/Components/TextInput';
 import { Transition } from '@headlessui/react';
-import { useForm } from '@inertiajs/react';
-import { useRef } from 'react';
 
 export default function UpdatePasswordForm({ className = '' }) {
     const passwordInput = useRef();
     const currentPasswordInput = useRef();
 
-    const {
-        data,
-        setData,
-        errors,
-        put,
-        reset,
-        processing,
-        recentlySuccessful,
-    } = useForm({
+    const [data, setData] = useState({
         current_password: '',
         password: '',
         password_confirmation: '',
     });
 
+    const [errors, setErrors] = useState({});
+    const [processing, setProcessing] = useState(false);
+    const [recentlySuccessful, setRecentlySuccessful] = useState(false);
+
+    const reset = (...fields) => {
+        if (fields.length === 0) {
+            setData({
+                current_password: '',
+                password: '',
+                password_confirmation: '',
+            });
+            return;
+        }
+
+        setData(prev => {
+            const updated = { ...prev };
+            fields.forEach(field => {
+                updated[field] = '';
+            });
+            return updated;
+        });
+    };
+
     const updatePassword = (e) => {
         e.preventDefault();
+        setProcessing(true);
+        setErrors({});
+        setRecentlySuccessful(false);
 
-        put(route('password.update'), {
-            preserveScroll: true,
-            onSuccess: () => reset(),
-            onError: (errors) => {
-                if (errors.password) {
-                    reset('password', 'password_confirmation');
-                    passwordInput.current.focus();
-                }
+        axios
+            .put('/password/update', data)
+            .then(() => {
+                reset();
+                setRecentlySuccessful(true);
+                setTimeout(() => setRecentlySuccessful(false), 2000);
+            })
+            .catch(error => {
+                if (error.response?.data?.errors) {
+                    const errs = error.response.data.errors;
+                    setErrors(errs);
 
-                if (errors.current_password) {
-                    reset('current_password');
-                    currentPasswordInput.current.focus();
+                    if (errs.password) {
+                        reset('password', 'password_confirmation');
+                        passwordInput.current?.focus();
+                    }
+
+                    if (errs.current_password) {
+                        reset('current_password');
+                        currentPasswordInput.current?.focus();
+                    }
                 }
-            },
-        });
+            })
+            .finally(() => {
+                setProcessing(false);
+            });
     };
 
     return (
@@ -69,7 +98,10 @@ export default function UpdatePasswordForm({ className = '' }) {
                         ref={currentPasswordInput}
                         value={data.current_password}
                         onChange={(e) =>
-                            setData('current_password', e.target.value)
+                            setData({
+                                ...data,
+                                current_password: e.target.value,
+                            })
                         }
                         type="password"
                         className="mt-1 block w-full"
@@ -89,7 +121,9 @@ export default function UpdatePasswordForm({ className = '' }) {
                         id="password"
                         ref={passwordInput}
                         value={data.password}
-                        onChange={(e) => setData('password', e.target.value)}
+                        onChange={(e) =>
+                            setData({ ...data, password: e.target.value })
+                        }
                         type="password"
                         className="mt-1 block w-full"
                         autoComplete="new-password"
@@ -108,7 +142,10 @@ export default function UpdatePasswordForm({ className = '' }) {
                         id="password_confirmation"
                         value={data.password_confirmation}
                         onChange={(e) =>
-                            setData('password_confirmation', e.target.value)
+                            setData({
+                                ...data,
+                                password_confirmation: e.target.value,
+                            })
                         }
                         type="password"
                         className="mt-1 block w-full"
@@ -122,7 +159,9 @@ export default function UpdatePasswordForm({ className = '' }) {
                 </div>
 
                 <div className="flex items-center gap-4">
-                    <PrimaryButton disabled={processing}>Save</PrimaryButton>
+                    <PrimaryButton disabled={processing}>
+                        Save
+                    </PrimaryButton>
 
                     <Transition
                         show={recentlySuccessful}

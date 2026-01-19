@@ -1,12 +1,12 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Api\Orders;
 
+use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\User;
-use App\Notifications\OrderPlacedNotification;
 use App\Notifications\NewOrderAdminNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -21,8 +21,7 @@ class OrderController extends Controller
      */
     public function store(Request $request)
     {
-
-      dd($request->all());
+      
         $data = $request->validate([
             'name'    => 'required|string',
             'address' => 'required|string',
@@ -31,11 +30,11 @@ class OrderController extends Controller
             'cart'    => 'required|array|min:1',
         ]);
 
-        // ✅ Calculate total
+        // ✅ Calculate total (UNCHANGED)
         $total = collect($data['cart'])
             ->sum(fn ($item) => $item['price'] * $item['qty']);
 
-        // ✅ Guest-safe order creation
+        // ✅ Guest-safe order creation (UNCHANGED)
         $order = Order::create([
             'user_id'       => Auth::id(), // NULL for guest
             'name'          => $data['name'],
@@ -47,7 +46,7 @@ class OrderController extends Controller
             'tracking_code' => 'TRK-' . strtoupper(Str::random(10)),
         ]);
 
-        // ✅ Order items + stock reduce
+        // ✅ Order items + stock reduce (UNCHANGED)
         foreach ($data['cart'] as $item) {
             OrderItem::create([
                 'order_id'   => $order->id,
@@ -62,7 +61,7 @@ class OrderController extends Controller
 
         /*
         |--------------------------------------------------------------------------
-        | ✅ PAYMENT UPDATE (ADDED — NO OTHER LOGIC CHANGED)
+        | ✅ PAYMENT UPDATE (UNCHANGED)
         |--------------------------------------------------------------------------
         */
         if ($request->filled('payment_intent_id')) {
@@ -75,14 +74,11 @@ class OrderController extends Controller
             $order->refresh();
         }
 
-        /* ===============================
-           🔔 NOTIFICATIONS (SAFE)
-        =============================== */
-
-        // ✅ Notify USER only if logged in
-        if (Auth::check()) {
-            
-        }
+        /*
+        |--------------------------------------------------------------------------
+        | 🔔 NOTIFICATIONS (UNCHANGED)
+        |--------------------------------------------------------------------------
+        */
 
         // ✅ Notify ADMINS always
         $admins = User::where('role', 'admin')->get();
@@ -92,33 +88,43 @@ class OrderController extends Controller
             );
         }
 
-        // ✅ Final redirect (unchanged behavior)
-        return redirect()
-            ->route('order.track', $order->tracking_code)
-            ->with('success', '✅ Order placed successfully!');
+        // ✅ API RESPONSE (REPLACES REDIRECT)
+        return response()->json([
+            'success' => true,
+            'message' => 'Order placed successfully',
+            'data' => [
+                'order_id'      => $order->id,
+                'tracking_code' => $order->tracking_code,
+                'status'        => $order->status,
+                'total_price'   => $order->total_price,
+            ],
+
+            'redirect_url' => url("/track/{$order->tracking_code}"),    
+
+        ], 201);
     }
 
     /**
      * Create Stripe Payment Intent (TEST MODE)
      */
-    public function createPaymentIntent(Request $request)
-    {
-        $request->validate([
-            'amount' => 'required|numeric|min:1',
-        ]);
+    // public function createPaymentIntent(Request $request)
+    // {
+    //     $request->validate([
+    //         'amount' => 'required|numeric|min:1',
+    //     ]);
 
-        Stripe::setApiKey(config('services.stripe.secret'));
+    //     Stripe::setApiKey(config('services.stripe.secret'));
 
-        $intent = PaymentIntent::create([
-            'amount'   => $request->amount * 100, // ₹ → paise
-            'currency' => 'inr',
-            'automatic_payment_methods' => [
-                'enabled' => true,
-            ],
-        ]);
+    //     $intent = PaymentIntent::create([
+    //         'amount'   => $request->amount * 100, // ₹ → paise
+    //         'currency' => 'inr',
+    //         'automatic_payment_methods' => [
+    //             'enabled' => true,
+    //         ],
+    //     ]);
 
-        return response()->json([
-            'clientSecret' => $intent->client_secret,
-        ]);
-    }
+    //     return response()->json([
+    //         'clientSecret' => $intent->client_secret,
+    //     ]);
+    // }
 }

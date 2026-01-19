@@ -1,33 +1,47 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import axios from '@/bootstrap';
 import AppLayout from '@/Layouts/AppLayout';
-import { Link, usePage } from '@inertiajs/react';
 
 export default function AdminDashboard() {
-    const { stats } = usePage().props;
+    const [stats, setStats] = useState({
+        total: 0,
+        processing: 0,
+        shipped: 0,
+        delivered: 0,
+    });
+    
+
+    useEffect(() => {
+        axios.get('/admin/dashboard').then(res => {
+            setStats(res.data.data);
+        });
+    }, []);
 
     const cards = [
         {
             title: 'Total Orders',
             value: stats.total,
             color: 'bg-gray-800',
-            link: route('admin.orders.index'),
+            link: '/admin/orders',
         },
         {
             title: 'Processing',
             value: stats.processing,
             color: 'bg-yellow-500',
-            link: route('admin.orders.index', { status: 'processing' }),
+            link: '/admin/orders?status=processing',
         },
         {
             title: 'Shipped',
             value: stats.shipped,
             color: 'bg-blue-500',
-            link: route('admin.orders.index', { status: 'shipped' }),
+            link: '/admin/orders?status=shipped',
         },
         {
             title: 'Delivered',
             value: stats.delivered,
             color: 'bg-green-600',
-            link: route('admin.orders.index', { status: 'delivered' }),
+            link: '/admin/orders?status=delivered',
         },
     ];
 
@@ -42,7 +56,7 @@ export default function AdminDashboard() {
                     {cards.map((card, index) => (
                         <Link
                             key={index}
-                            href={card.link}
+                            to={card.link}
                             className={`${card.color} text-white p-6 rounded-lg shadow hover:scale-105 transition`}
                         >
                             <p className="text-lg">{card.title}</p>
@@ -56,14 +70,14 @@ export default function AdminDashboard() {
                 {/* Quick Actions */}
                 <div className="mt-10 flex gap-4">
                     <Link
-                        href={route('admin.products.index')}
+                        to="/admin/products"
                         className="bg-black text-white px-6 py-3 rounded"
                     >
                         Manage Products
                     </Link>
 
                     <Link
-                        href={route('admin.orders.index')}
+                        to="/admin/orders"
                         className="bg-gray-700 text-white px-6 py-3 rounded"
                     >
                         Manage Orders

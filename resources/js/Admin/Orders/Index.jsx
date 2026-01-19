@@ -1,6 +1,16 @@
-import { Link } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import axios from '@/bootstrap';
 
-export default function Index({ orders }) {
+export default function Index() {
+    const [orders, setOrders] = useState([]);
+
+    useEffect(() => {
+        axios.get('/admin/orders').then(res => {
+            setOrders(res.data.data);
+        });
+    }, []);
+
     return (
         <div className="p-6">
             <h1 className="text-xl font-bold">All Orders</h1>
@@ -11,7 +21,7 @@ export default function Index({ orders }) {
                     <p>Status: {order.status}</p>
 
                     <Link
-                        href={route('admin.orders.show', order.id)}
+                        to={`/admin/orders/${order.id}`}
                         className="text-blue-600"
                     >
                         Manage

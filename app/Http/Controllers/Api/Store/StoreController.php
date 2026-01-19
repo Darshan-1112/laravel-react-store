@@ -1,16 +1,16 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Api\Store;
 
+use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\Category;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
+
 class StoreController extends Controller
 {
-    //
     /**
-     * Function index.
+     * List products (with optional category filter).
      */
     public function index(Request $request)
     {
@@ -27,9 +27,12 @@ class StoreController extends Controller
             }
         }
 
-        return Inertia::render('Store/Index', [
-            'products' => $query->get(),
-            'selectedCategory' => $request->category,
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'products' => $query->get(),
+                'selectedCategory' => $request->category,
+            ],
         ]);
     }
 }

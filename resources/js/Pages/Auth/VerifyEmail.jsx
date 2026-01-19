@@ -1,20 +1,30 @@
+import { useState } from 'react';
+import axios from '@/bootstrap';
 import PrimaryButton from '@/Components/PrimaryButton';
 import GuestLayout from '@/Layouts/GuestLayout';
-import { Head, Link, useForm } from '@inertiajs/react';
 
 export default function VerifyEmail({ status }) {
-    const { post, processing } = useForm({});
+    const [processing, setProcessing] = useState(false);
 
     const submit = (e) => {
         e.preventDefault();
+        setProcessing(true);
 
-        post(route('verification.send'));
+        axios
+            .post('/email/verification-notification')
+            .finally(() => {
+                setProcessing(false);
+            });
+    };
+
+    const logout = () => {
+        axios.post('/logout').then(() => {
+            window.location.href = '/';
+        });
     };
 
     return (
         <GuestLayout>
-            <Head title="Email Verification" />
-
             <div className="mb-4 text-sm text-gray-600">
                 Thanks for signing up! Before getting started, could you verify
                 your email address by clicking on the link we just emailed to
@@ -35,14 +45,13 @@ export default function VerifyEmail({ status }) {
                         Resend Verification Email
                     </PrimaryButton>
 
-                    <Link
-                        href={route('logout')}
-                        method="post"
-                        as="button"
+                    <button
+                        type="button"
+                        onClick={logout}
                         className="rounded-md text-sm text-gray-600 underline hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
                     >
                         Log Out
-                    </Link>
+                    </button>
                 </div>
             </form>
         </GuestLayout>
